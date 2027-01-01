@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>마에스트로 대결</title>
+<meta name="claude:search" content="A two-player conducting rhythm game in Korean. A concert hall modeled in Blender is split down the middle; each side has a realistic 31-player orchestra and a conductor in tails, and players swing in real conducting patterns to nine famous classical pieces. Also called a baton duel, maestro game or 지휘 대결.">
+<link rel="icon" href="data:,">
+<meta name="robots" content="noindex, nofollow">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gowun+Dodum&family=Jua&display=swap">
+<style>
+:root{--ink:#3b2417;--paper:#fff6e3;--line:#e3c998;--p1:#d8452f;--p2:#187c82;--gold:#f2b93b;--u:clamp(14px,1.25vw,26px);color-scheme:light}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;overflow:hidden;background:#2a1712;color:var(--ink);font:400 var(--u)/1.5 'Gowun Dodum','Apple SD Gothic Neo','Malgun Gothic',sans-serif;touch-action:manipulation;user-select:none;-webkit-user-select:none;word-break:keep-all}
+h1,h2,h3,button,.num{font-family:'Jua','Apple SD Gothic Neo','Malgun Gothic',sans-serif;font-weight:400;margin:0;line-height:1.15}
+[hidden]{display:none!important}
+button{border:0;cursor:pointer;color:inherit;font-size:1.25em;min-height:48px;padding:.5em 1em;border-radius:14px;background:#f4dfb4;box-shadow:inset 0 -4px 0 #d9b877}
+button:hover{background:#fae8c2}button:active{transform:translateY(2px);box-shadow:inset 0 -2px 0 #d9b877}
+button:focus-visible{outline:4px solid #2f6fd0;outline-offset:3px}
+button.main{background:var(--p1);color:#fff;box-shadow:inset 0 -5px 0 #a12c1b}button.main:hover{background:#e5573f}
+button[disabled]{opacity:.45;cursor:default}
+canvas{position:fixed;inset:0;width:100%;height:100%;display:block}
+.scr{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1em;padding:max(1.2em,env(safe-area-inset-top)) 1.2em max(1.2em,env(safe-area-inset-bottom));overflow:auto}
+.paper{background:var(--paper);border-radius:22px;padding:1.2em 1.4em;box-shadow:0 10px 0 rgba(60,25,10,.35),0 0 0 3px var(--line) inset}
+.small{font-size:.85em;color:#6d5340}
+</style>
+</head>
+<body>
+<main id="boot" class="scr"><h1 style="color:#fff6e3;font-size:3em">마에스트로 대결</h1><p id="bootmsg" style="color:#fff6e3;margin:0">단원들이 조율하고 있어요…</p>
+<div style="width:min(360px,70vw);height:14px;border-radius:9px;background:#5b3528;overflow:hidden"><div id="bootbar" style="height:100%;width:4%;background:#f2b93b"></div></div></main>
+
+<!-- ───────── TV 화면 ───────── -->
+<div id="tv" hidden>
+<style>
+#title h1{font-size:clamp(40px,6.2vw,128px);color:#fff6e3;text-shadow:0 .05em 0 #7a2b1c,0 .09em .1em rgba(50,15,5,.6)}
+#title .row{display:grid;grid-template-columns:auto minmax(0,1fr);gap:1.4em;align-items:center;max-width:62em}
+#qr{width:clamp(150px,17vw,360px);aspect-ratio:1;background:#fff;border-radius:12px;padding:3%}#qr svg{width:100%;height:100%;display:block}
+.slots{display:grid;grid-template-columns:1fr 1fr;gap:.8em;margin:.7em 0}
+.slot{border-radius:16px;padding:.7em .9em;color:#fff;min-height:5.4em;display:flex;flex-direction:column;justify-content:center}
+.slot b{font:400 1.5em/1.2 'Jua',sans-serif;overflow-wrap:anywhere}.slot.a{background:var(--p1)}.slot.b{background:var(--p2)}.slot.empty{opacity:.62}
+.btns{display:flex;flex-wrap:wrap;gap:.6em}
+#select{justify-content:flex-end}
+#select .paper{width:min(74em,100%);display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:1.4em}
+#songs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.5em}
+#songs button{font-size:1.05em;text-align:left;padding:.55em .7em;line-height:1.25;min-height:4em}#songs button.on{background:var(--ink);color:#fff6e3;box-shadow:none}
+#songs small{display:block;font:400 .78em/1.3 'Gowun Dodum',sans-serif;opacity:.85}
+#songT{font-size:2.3em}.seg{display:flex;gap:.4em;flex-wrap:wrap}.seg button{font-size:1.05em;flex:1}.seg button.on{background:var(--ink);color:#fff6e3;box-shadow:none}
+.hud{position:fixed;top:0;height:0;color:#fff;text-shadow:0 3px 0 rgba(40,15,5,.55)}
+.hud .nm{font:400 1.5em/1.1 'Jua',sans-serif}.hud .sc{font:400 3.3em/1 'Jua',sans-serif;font-variant-numeric:tabular-nums}
+.hud .in{padding:.7em 1em;display:flex;flex-direction:column;gap:.15em}.hud.r .in{align-items:flex-end;text-align:right}
+.bar{width:min(15em,38vw);height:.85em;border-radius:1em;background:rgba(45,20,12,.65);overflow:hidden;border:2px solid #fff6e3}.bar i{display:block;height:100%;width:50%;background:#ffd45c}
+.hud .lab{font-size:.85em}
+#pausebtn{position:fixed;left:50%;bottom:10px;transform:translateX(-50%);font-size:1em;opacity:.85;min-height:44px}
+#result .paper{width:min(60em,100%);text-align:center}
+#result h2{font-size:3.2em}.res{display:grid;grid-template-columns:1fr 1fr;gap:1em;margin:1em 0}
+.res>div{border-radius:18px;color:#fff;padding:1em}.res .num{font-size:3em}.res table{width:100%;font-size:1em;border-collapse:collapse}.res td{padding:.12em .3em;text-align:left}.res td+td{text-align:right;font-family:'Jua',sans-serif}
+#center{position:fixed;inset:0;display:grid;place-items:center;pointer-events:none}#center b{font:400 clamp(60px,13vw,260px)/1 'Jua',sans-serif;color:#fff6e3;text-shadow:0 .05em 0 #7a2b1c,0 0 .2em rgba(50,15,5,.7);text-align:center}
+@media(max-aspect-ratio:1/1){#title .row,#select .paper{grid-template-columns:minmax(0,1fr)}#title .row{justify-items:center}#title .row>div:last-child{width:100%}#songs{grid-template-columns:repeat(2,minmax(0,1fr))}#songs button{min-height:3.4em}.hud .sc{font-size:2.1em}.hud .nm{font-size:1.1em}.bar{height:.7em}#select{justify-content:flex-start}.scr{justify-content:flex-start}#title{justify-content:center}#pausebtn{left:10px;top:10px;bottom:auto;transform:none}}
+</style>
+<canvas id="gl"></canvas><canvas id="ov" style="pointer-events:none"></canvas>
+
+<section id="title" class="scr">
+  <h1>마에스트로 대결</h1>
+  <div class="paper row">
+    <div id="qrbox"><div id="qr"></div><p class="num" style="text-align:center;margin:.35em 0 0;font-size:1.5em">방 번호 <span id="code"></span></p></div>
+    <div>
+      <h2 id="lead" style="font-size:1.7em">휴대폰 두 대로 QR을 찍으면 지휘봉이 돼요</h2>
+      <div class="slots"><div class="slot a empty" id="s0"><span>왼쪽 지휘자</span><b>기다리는 중</b></div><div class="slot b empty" id="s1"><span>오른쪽 지휘자</span><b>기다리는 중</b></div></div>
+      <div class="btns"><button class="main" id="goduel" disabled>대결 시작</button><button id="gosolo">혼자 연습하기</button><button id="gokey">키보드로 둘이 하기</button><button id="full">전체 화면</button></div>
+      <p class="small" id="netmsg" style="margin:.7em 0 0"></p>
+    </div>
+  </div>
+</section>
+
+<section id="select" class="scr" hidden>
+  <div class="paper">
+    <div id="songs"></div>
+    <div style="display:flex;flex-direction:column;gap:.6em">
+      <h2 id="songT"></h2><div id="songC"></div><div class="small" id="songD" style="font-size:1em"></div>
+      <div class="seg" id="lvl"><button data-l="0">쉬움</button><button data-l="1">보통</button><button data-l="2">마에스트로</button></div>
+      <div class="small" id="lvlD" style="min-height:3em"></div>
+      <div class="seg" id="atk"><button data-a="1">방해 공격 켜기</button><button data-a="0">끄기</button></div>
+      <div class="btns" style="margin-top:auto"><button class="main" id="play" style="flex:1;font-size:1.6em">연주 시작</button><button id="calib">박자 맞추기</button><button id="home">처음으로</button></div>
+    </div>
+  </div>
+</section>
+
+<div id="hud" hidden>
+  <div class="hud" id="h0"><div class="in"><span class="nm"></span><span class="sc">0</span><span class="lab">하모니</span><div class="bar"><i></i></div><span class="lab atk">방해 공격</span><div class="bar atk" style="height:.6em"><i style="background:#ff8fb0"></i></div></div></div>
+  <div class="hud r" id="h1"><div class="in"><span class="nm"></span><span class="sc">0</span><span class="lab">하모니</span><div class="bar"><i></i></div><span class="lab atk">방해 공격</span><div class="bar atk" style="height:.6em"><i style="background:#ff8fb0"></i></div></div></div>
+  <button id="pausebtn">잠깐 멈춤</button>
+</div>
+<div id="center"><b id="big"></b></div>
+
+<section id="pause" class="scr" hidden style="background:rgba(42,20,12,.6)"><div class="paper" style="text-align:center"><h2 style="font-size:2.4em;margin-bottom:.5em">잠깐 쉬는 중</h2><div class="btns"><button class="main" id="resume">이어서 하기</button><button id="restart">처음부터</button><button id="quit">곡 고르기</button></div></div></section>
+
+<section id="result" class="scr" hidden><div class="paper"><h2 id="winT"></h2><p id="winS" style="margin:.3em 0 0;font-size:1.2em"></p><div class="res"><div style="background:var(--p1)" id="r0"></div><div style="background:var(--p2)" id="r1"></div></div><div class="btns" style="justify-content:center"><button class="main" id="again">한 번 더</button><button id="other">다른 곡 고르기</button></div></div></section>
+</div>
+
+<!-- ───────── 휴대폰 지휘봉 화면 ───────── -->
+<div id="ph" hidden>
+<style>
+#ph{--u:18px;font-size:18px}#ph .scr{background:var(--c,#3b2417);color:#fff;transition:background .15s;text-align:center}
+#ph button{color:var(--ink);word-break:keep-all;font-size:22px;min-height:60px;width:100%}#ph input{font:400 24px 'Jua',sans-serif;padding:.5em;border-radius:14px;border:0;width:100%;text-align:center;color:var(--ink);background:#fff6e3;user-select:text;-webkit-user-select:text}
+#ph .box{width:min(430px,100%);display:flex;flex-direction:column;gap:12px}
+#ph button.main{color:#fff}#ph h2{font-size:32px}#ph h2,#pS,#jmsg{word-break:keep-all}.chs{display:grid;grid-template-columns:1fr 1fr;gap:8px}#ph .chs button{padding:6px 2px;font-size:18px;min-height:56px}#ph .chs .on{background:#f2b93b;box-shadow:none}
+#ph .two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+#pad{position:absolute;inset:0;touch-action:none}
+#baton{overflow:visible;width:54px;height:min(46vh,360px);transform-origin:50% 88%;will-change:transform}
+</style>
+<section id="p-join" class="scr" style="--c:#3b2417"><div class="box"><h2>휴대폰 지휘봉</h2>
+  <label>TV에 보이는 방 번호<input id="jcode" maxlength="5" autocapitalize="characters" autocomplete="off" spellcheck="false"></label>
+  <label>지휘자 이름<input id="jname" maxlength="8" autocomplete="off"></label>
+  <div class="chs" id="jch"><button data-c="silver">은발 거장</button><button data-c="black">젊은 남자</button><button data-c="bun">올림머리 여자</button><button data-c="bob">단발 여자</button></div>
+  <button class="main" id="jgo">지휘봉 잡기</button><div id="jmsg" style="min-height:3em"></div></div></section>
+<section id="p-main" class="scr" hidden><div id="pad"></div>
+  <div class="box" style="position:relative;pointer-events:none"><h2 id="pT"></h2><div id="pS" style="min-height:3em;font-size:20px"></div></div>
+  <svg id="baton" viewBox="0 0 54 360" style="position:relative;pointer-events:none"><path d="M27 0l4 262h-8z" fill="#fffaf0"/><circle cx="27" cy="5" r="6" fill="#ffe08a" id="tipdot"/><path d="M27 250c15 0 19 20 19 46s-8 62-19 62-19-36-19-62 4-46 19-46z" fill="#c98b4a"/><path d="M15 300c8 5 16 5 24 0" stroke="#8a5527" stroke-width="4" fill="none"/></svg>
+  <div class="box" id="pB" style="position:relative"></div></section>
+</div>
+<script src="config.js"></script>
+<script src="songs.js"></script>
+<script src="lib.js"></script>
+<script type="module">
+// 어떤 화면을 열지 정하기: QR로 들어오면 휴대폰 지휘봉, 아니면 TV 화면
+const T=window.MAESTRO||{}, code=decodeURIComponent(location.hash.slice(1)).toUpperCase().replace(/[^A-Z0-9]/g,'');
+const small=Math.min(screen.width,screen.height)<600&&matchMedia('(pointer:coarse)').matches;
+if(!T.trial&&(code||small)){const m=await import('./phone.js');m.start(code)}
+else{const m=await import('./tv.js');m.start()}
+</script>
+</body>
+</html>
