@@ -66,7 +66,7 @@ canvas{position:fixed;inset:0;width:100%;height:100%;display:block}
     <div>
       <h2 id="lead" style="font-size:1.7em">휴대폰 두 대로 QR을 찍으면 지휘봉이 돼요</h2>
       <div class="slots"><div class="slot a empty" id="s0"><span>왼쪽 지휘자</span><b>기다리는 중</b></div><div class="slot b empty" id="s1"><span>오른쪽 지휘자</span><b>기다리는 중</b></div></div>
-      <div class="btns"><button class="main" id="goduel" disabled>대결 시작</button><button id="gosolo">혼자 연습하기</button><button id="gokey">키보드로 둘이 하기</button><button id="full">전체 화면</button></div>
+      <div class="btns"><button class="main" id="goduel" disabled>대결 시작</button><button id="gosolo">혼자 연습하기</button><button id="gokey">키보드로 둘이 하기</button><button id="full">전체 화면</button><button id="crb">출처</button></div>
       <p class="small" id="netmsg" style="margin:.7em 0 0"></p>
     </div>
   </div>
@@ -95,6 +95,21 @@ canvas{position:fixed;inset:0;width:100%;height:100%;display:block}
 <section id="pause" class="scr" hidden style="background:rgba(42,20,12,.6)"><div class="paper" style="text-align:center"><h2 style="font-size:2.4em;margin-bottom:.5em">잠깐 쉬는 중</h2><div class="btns"><button class="main" id="resume">이어서 하기</button><button id="restart">처음부터</button><button id="quit">곡 고르기</button></div></div></section>
 
 <section id="result" class="scr" hidden><div class="paper"><h2 id="winT"></h2><p id="winS" style="margin:.3em 0 0;font-size:1.2em"></p><div class="res"><div style="background:var(--p1)" id="r0"></div><div style="background:var(--p2)" id="r1"></div></div><div class="btns" style="justify-content:center"><button class="main" id="again">한 번 더</button><button id="other">다른 곡 고르기</button></div></div></section>
+<section id="credits" class="scr" hidden style="background:rgba(42,20,12,.85);z-index:5;justify-content:flex-start">
+<style>#credits .paper{width:min(56em,100%);font-size:max(16px,.9em)}#credits h2{font-size:2em}#credits h3{font-size:1.3em;margin:1em 0 .3em}#credits p{margin:.3em 0}#credits table{width:100%;border-collapse:collapse}#credits td,#credits th{text-align:left;padding:.35em .5em .35em 0;border-bottom:1px solid var(--line);vertical-align:top}#credits a{color:#a12c1b}#credits pre{white-space:pre-wrap;font:13px/1.5 monospace;user-select:text;-webkit-user-select:text}</style>
+<div class="paper"><h2>음악과 자료 출처</h2>
+<h3>음악</h3><p>원곡은 모두 저작권이 만료된 곡이에요. 아래 악보 자료(<a href="https://www.mutopiaproject.org/" target="_blank" rel="noopener">Mutopia Project</a>)를 바탕으로 길이를 줄이고, 빠르기와 악기 편성을 바꾸고, 끝 화음을 더해 새로 만든 음원이에요.</p>
+<table><tr><th>곡<th>악보 만든 사람<th>이용 조건</tr><tr><td>신세계로부터 (드보르자크)<td>Keith OHara<td>CC BY-SA 4.0<tr><td>카르멘 서곡 (비제)<td>Alex O'S<td>CC BY-SA 4.0<tr><td>결혼 행진곡 (멘델스존, 뒤부아 오르간 편곡)<td>Alexander Brock<td>CC BY-SA 4.0<tr><td>운명 교향곡 (베토벤)<td>Stelios Samelis, Johannes Heinecke<td>CC0<tr><td>환희의 송가 (베토벤)<td>Peter Chubb<td>CC0<tr><td>아이네 클라이네 나흐트무지크 (모차르트)<td>Mike Blackstock<td>CC0<tr><td>터키 행진곡 (모차르트)<td>Rune Zedeler, Chris Sawer<td>CC0<tr><td>산속 마왕의 궁전에서 (그리그)<td>Coyau<td>CC0<tr><td>아름답고 푸른 도나우 (요한 슈트라우스 2세)<td>악보 자료 없이 이 게임용으로 편곡<td>원곡 저작권 만료</table>
+<p>CC BY-SA 악보로 만든 신세계로부터, 카르멘 서곡, 결혼 행진곡 음원 세 개(music-dvo9.mp3, music-carmen.mp3, music-wed.mp3)는 같은 <a href="https://creativecommons.org/licenses/by-sa/4.0/deed.ko" target="_blank" rel="noopener">CC BY-SA 4.0</a> 조건으로 공유합니다. 악보를 만든 분들이 이 게임을 보증하거나 후원하는 것은 아니에요.</p>
+<h3>악기 소리</h3><p>FluidR3 GM 사운드폰트, Copyright 2000-2002, 2008 Frank Wen, 2008 Toby Smithe (MIT)</p>
+<h3>사람 모습</h3><p><a href="https://www.makehumancommunity.org/" target="_blank" rel="noopener">MakeHuman</a> 기본 몸과 체형 자료 (CC0). 옷, 머리, 악기, 공연장은 Blender로 만들었어요.</p>
+<h3>프로그램</h3><p>three.js, Copyright 2010-2026 three.js authors (MIT)<br>PeerJS, Copyright 2015 Michelle Bu and Eric Zhang (MIT)<br>QR Code Generator for JavaScript, Copyright 2009 Kazuhiko Arase (MIT)<br>글꼴 Jua, Gowun Dodum (SIL Open Font License, Google Fonts)</p>
+<details><summary>MIT License 전문</summary><pre>Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated documentation files (the "Software"), to deal in the Software without restriction, including without limitation the rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons to whom the Software is furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.</pre></details>
+<p style="margin-top:1em"><button class="main" id="crx">닫기</button></p></div></section>
 </div>
 
 <!-- ───────── 휴대폰 지휘봉 화면 ───────── -->
@@ -122,6 +137,7 @@ canvas{position:fixed;inset:0;width:100%;height:100%;display:block}
 <script src="songs.js"></script>
 <script src="lib.js"></script>
 <script type="module">
+for(const [b,v] of [['crb',false],['crx',true]])document.getElementById(b).onclick=()=>document.getElementById('credits').hidden=v;
 // 어떤 화면을 열지 정하기: QR로 들어오면 휴대폰 지휘봉, 아니면 TV 화면
 const T=window.MAESTRO||{}, code=decodeURIComponent(location.hash.slice(1)).toUpperCase().replace(/[^A-Z0-9]/g,'');
 const small=Math.min(screen.width,screen.height)<600&&matchMedia('(pointer:coarse)').matches;
