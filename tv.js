@@ -10,7 +10,10 @@ const ANI = { silver: '은발 거장', black: '젊은 지휘자', bun: '올림�
 const PAT = {
   4: [[0, 0, 0, -1], [-.78, .2, -1, 0], [.82, .24, 1, 0], [.06, .95, 0, 1]],
   3: [[0, 0, 0, -1], [.8, .22, 1, 0], [.06, .95, 0, 1]],
-  2: [[0, 0, 0, -1], [.16, .95, 0, 1]]
+  2: [[0, 0, 0, -1], [.16, .95, 0, 1]],
+  1: [[0, 0, 0, -1]],
+  5: [[0, 0, 0, -1], [-.5, .14, -1, 0], [-.98, .36, -1, 0], [.84, .26, 1, 0], [.06, .98, 0, 1]],
+  6: [[0, 0, 0, -1], [-.5, .14, -1, 0], [-.98, .36, -1, 0], [.5, .14, 1, 0], [.98, .36, 1, 0], [.06, .98, 0, 1]]
 };
 const ARROW = { '0,-1': 0, '-1,0': 90, '0,1': 180, '1,0': 270 };
 
@@ -64,6 +67,7 @@ function network() {
         const id = String(m.id || '').slice(0, 40); p = P.find(q => q.kind === 'phone' && q.id === id) || P.find(q => q.kind !== 'phone'); if (!p || !id) { p = null; c.send({ t: 'full' }); return setTimeout(() => c.close(), 500) }
         if (p.conn && p.conn !== c) { const o = p.conn; p.conn = null; o.close() }
         Object.assign(p, { kind: 'phone', conn: c, id, ch: ANI[m.ch] ? m.ch : 'black', pings: [], ready: false }); p.name = String(m.name || '').replace(/[\u0000-\u001f<>]/g, '').slice(0, 8) || ANI[p.ch];
+        p.pn = p.name;
         if (P[0].kind === 'phone' && P[1].kind === 'phone' && P[0].ch === P[1].ch) { const o = Object.keys(ANI).find(k => k !== p.ch); p.ch = o }
         c.send({ t: 'ok', slot: p.i }); for (let k = 0; k < 8; k++) setTimeout(() => ping(p), k * 120); stage.cast(p.i, p.ch); lobby(); tellAll(); if (G) hudNames(); return;
       }
@@ -81,7 +85,7 @@ function network() {
 const ping = p => p.conn?.open && p.conn.send({ t: 'ping', a: now() });
 setInterval(() => P.forEach(ping), 2000);
 const tell = (p, m) => { if (p.conn?.open) p.conn.send(m) };
-function tellAll() { const s = SONGS[songI], n = P.filter(p => p.conn).length; P.forEach(p => tell(p, { t: 'st', s: mode, n, song: s.t, lv: LV[lvl], win: G?.win ?? -1, msg: G?.msg?.[p.i] || '' })) }
+function tellAll() { const s = SONGS[songI], n = P.filter(p => p.conn).length; P.forEach(p => tell(p, { t: 'st', s: mode, n, song: s.t, m: s.m, lv: LV[lvl], atk: atkOn, win: G?.win ?? -1, msg: G?.msg?.[p.i] || '' })) }
 function trial() { $('qrbox').hidden = true; $('lead').textContent = '연습 공연장이에요. 휴대폰 지휘봉은 내 주소에 올린 뒤에 쓸 수 있어요'; $('lead').parentNode.style.gridColumn = '1/-1'; $('goduel').hidden = true; $('gosolo').classList.add('main'); $('netmsg').textContent = '혼자 연습: 화면을 박자에 맞춰 휙휙 긋거나 방향키를 눌러요. 둘이: 왼쪽은 W A S D, 오른쪽은 방향키예요.'; if (matchMedia('(pointer:coarse)').matches) $('gokey').hidden = true }
 
 /* ───────── 화면 전환 ───────── */
@@ -99,13 +103,15 @@ function begin(kind) { // duel | solo | key
   P.forEach(p => { p.wins = 0; stage.cast(p.i, p.ch) }); show('select'); songs(); preview();
 }
 function songs() {
-  const B = $('songs'); if (!B.children.length) SONGS.forEach((s, i) => { const b = document.createElement('button'); b.append(s.t); const m = document.createElement('small'); m.textContent = s.c.split(' · ')[0] + '  ' + '★'.repeat(s.lv); b.append(m); b.onclick = () => { songI = i; sl('song', i); songs(); preview(); tellAll() }; B.append(b) });
-  [...B.children].forEach((b, i) => b.classList.toggle('on', i === songI)); const s = SONGS[songI]; $('songT').textContent = s.t; $('songC').textContent = s.c; $('songD').textContent = `${s.d}. ${Math.round(s.end / 5) * 5}초, 난이도 ${'★'.repeat(s.lv)}${'☆'.repeat(5 - s.lv)}`;
-  [...$('lvl').children].forEach((b, i) => b.classList.toggle('on', i === lvl)); $('lvlD').textContent = LVD[lvl];[...$('atk').children].forEach(b => b.classList.toggle('on', (b.dataset.a === '1') === atkOn)); $('calib').hidden = !P.some(p => p.conn);
+  const B = $('songs'); if (!B.children.length) SONGS.forEach((s, i) => { const b = document.createElement('button'); b.append(s.t); const m = document.createElement('small'); m.textContent = s.c.split(' · ')[0] + '  ' + s.m.split(/[ ,에와]/)[0] + '박  ' + '★'.repeat(s.lv); b.append(m); b.onclick = () => { songI = i; sl('song', i); songs(); preview(); tellAll() }; B.append(b) });
+  [...B.children].forEach((b, i) => b.classList.toggle('on', i === songI)); const s = SONGS[songI]; $('songT').textContent = s.t; $('songC').textContent = s.c + ' · ' + s.m + '박'.repeat(/\d$/.test(s.m)); $('songD').textContent = `${s.d}. ${Math.round(s.end / 5) * 5}초, 난이도 ${'★'.repeat(s.lv)}${'☆'.repeat(5 - s.lv)}`;
+  [...$('lvl').children].forEach((b, i) => b.classList.toggle('on', i === lvl)); $('lvlD').textContent = LVD[lvl];[...$('atk').children].forEach(b => b.classList.toggle('on', (b.dataset.a === '1') === atkOn)); $('calib').hidden = !P.some(p => p.kind === 'phone');
 }
+function home() { stopSong(); G = null; C = null; if (ac) ac.resume(); P.forEach(p => { p.kind = p.conn ? 'phone' : 'none'; if (p.conn) p.name = p.pn; }); stage.calm(); show('title'); lobby() }
 function act(a) {
+  if (a === 'home' && ['select', 'pause', 'result'].includes(mode)) return home(); if (a === 'pause' && mode === 'play') return pause();
   if (mode === 'title' && a === 'next') { P.filter(p => p.conn).length > 1 ? begin('duel') : begin('solo') }
-  else if (mode === 'select') { if (a === 'prev' || a === 'nextsong') { songI = (songI + (a === 'prev' ? -1 : 1) + SONGS.length) % SONGS.length; sl('song', songI); songs(); preview(); tellAll() } if (a === 'lvl') { lvl = (lvl + 1) % 3; sl('lvl', lvl); songs(); tellAll() } if (a === 'calib') calib(); if (a === 'play') play() }
+  else if (mode === 'select') { if (a === 'prev' || a === 'nextsong') { songI = (songI + (a === 'prev' ? -1 : 1) + SONGS.length) % SONGS.length; sl('song', songI); songs(); preview(); tellAll() } if (a === 'lvl') { lvl = (lvl + 1) % 3; sl('lvl', lvl); songs(); tellAll() } if (a === 'atk') { atkOn = !atkOn; sl('atk', atkOn ? '1' : '0'); songs(); tellAll() } if (a === 'calib') calib(); if (a === 'play') play() }
   else if (mode === 'pause') { if (a === 'resume') resume(); if (a === 'quit') quit() }
   else if (mode === 'result') { if (a === 'again') play(); if (a === 'quit') quit() }
 }
@@ -118,18 +124,20 @@ function calib(then) {
   C = { t0, gap, N, errs: [[], []], then, beats: Array.from({ length: N }, (_, k) => ({ t: t0 + k * gap, i: k % 4 + 1, n: 4, on: true })) }; flash('소리에 맞춰 휘둘러요', 1600);
 }
 function calibEnd() {
-  const c = C; C = null; let bad = []; P.forEach(p => { if (!p.conn) return; const e = c.errs[p.i].sort((a, b) => a - b); if (e.length >= 6) { p.calib = clamp(e[e.length >> 1], -.1, .42); sl('calib' + p.i, p.calib) } else bad.push(p.name) }); calibrated = !bad.length;
+  const c = C; C = null; let bad = []; P.forEach(p => { if (p.kind !== 'phone') return; const e = c.errs[p.i].sort((a, b) => a - b); if (e.length >= 6) { p.calib = clamp(e[e.length >> 1], -.1, .42); sl('calib' + p.i, p.calib) } else bad.push(p.name) }); calibrated = !bad.length;
   flash(bad.length ? '다시 해 볼까요?' : '딱 맞췄어요!', 1400); setTimeout(() => { if (mode !== 'calib') return; if (c.then && !bad.length) c.then(); else { show('select'); songs(); if (bad.length) { $('songD').textContent = `${bad.join(', ')}의 움직임이 잘 안 잡혔어요. 휴대폰을 세게 쥐고 손목으로 휘둘러 주세요.`; calibrated = true } } }, 1500);
 }
 
 /* ───────── 특별 동작: 가리키기, 들어 올리기, 흔들기, 여리게 ───────── */
 const SEC = { L: { n: '바이올린', d: [-1, 0], a: '왼쪽' }, R: { n: '첼로와 베이스', d: [1, 0], a: '오른쪽' }, B: { n: '금관과 타악기', d: [0, 1], a: '가운데 위' } };
-function plan(B, lvl) { // 음악의 세기를 보고 네댓 마디마다 동작을 하나씩 넣는다
+const SPK = ['swell', 'fall', 'circle', 'sweep', 'shake', 'cut'], CALM = ['canon', 'clair', 'jupiter', 'sicil', 'ode'];
+const SAY = { swell: '천천히 들어 올려요', fall: '천천히 내려요', circle: '크게 원을 그려요', sweep: '왼쪽에서 오른쪽으로 쓸어요', shake: '마구 흔들어요!', cut: '뚝! 끊고 멈춰요', soft: '작게, 여리게' };
+function plan(B, lvl, seed, calm) { // 음악의 세기를 보고 네댓 마디마다 동작을 하나씩 넣는다
   const M = []; B.forEach((b, k) => { if (b.i === 1) M.push(k) }); const out = [], per = B[1].t - B[0].t, need = 1.9, avg = (a, b) => { let s = 0, n = 0; for (let k = a; k < b && k < B.length; k++) { s += B[k].st; n++ } return n ? s / n : 0 };
-  let m = Math.max(2, Math.ceil(4 / (per * B[0].n))), turn = 0, lru = ['L', 'B', 'R']; const gapBars = () => Math.max(1, Math.round([5, 3, 2.2][lvl] / ((B[M[m]].t - B[M[m] - 1].t) * B[M[m]].n)));
+  let m = Math.max(2, Math.ceil(4 / (per * B[0].n))), turn = seed * 5, lru = ['L', 'B', 'R']; const gapBars = () => Math.max(1, Math.round([5, 3, 2.2][lvl] / ((B[M[m]].t - B[M[m] - 1].t) * B[M[m]].n)));
   while (m < M.length - 3) {
     const a = M[m]; let w = 1; while (m + w < M.length - 2 && B[M[m + w]].t - B[a].t < need) w++; const z = M[m + w]; if (!B[z]) break; const now_ = avg(a, z), next = avg(z, z + 4), prev = avg(Math.max(0, a - 4), a);
-    let k = ['point', 'swell', 'point', 'shake', 'point', 'soft', 'swell', 'point', 'shake'][turn++ % 9]; if (k !== 'swell' && next > now_ + .13 && out.at(-1)?.k !== 'swell') k = 'swell'; if (k === 'shake' && now_ < .5) k = 'point'; if (k === 'soft' && now_ > .78) k = 'point'; 
+    let k = ['point', 'swell', 'circle', 'point', 'shake', 'sweep', 'soft', 'point', 'fall', 'cut', 'point', 'swell', 'sweep', 'shake', 'circle'][turn++ % 15]; const lk = out.at(-1)?.k; const sw = out.slice(-3).some(o => o.k === 'swell'); if (next > now_ + .13 && !sw) k = 'swell'; else if (k === 'swell' && sw) k = 'sweep'; else if (next < now_ - .15 && lk !== 'fall' && lk !== 'cut') k = calm || now_ < .7 ? 'fall' : 'cut'; if (calm) k = { shake: 'circle', cut: 'sweep' }[k] || k; if (k === 'shake' && now_ < .5) k = 'sweep'; if (k === 'soft' && now_ > .78) k = 'circle'; if (k === lk) k = k === 'point' ? 'circle' : 'point'; 
     const q = { k, a, z, t0: B[a].t, t1: B[z].t, res: [null, null] };
     if (k === 'point') { let n = 0; const g = Math.max(1, Math.ceil(.62 / (B[a + 1].t - B[a].t))); for (let j = a; j < z; j++) { const on = (j - a) % g === 0 && n < 4; B[j].on = on; B[j].acc = false; if (on) { const q = lru.find(s => (n || s !== 'B') && s !== lru[2]); lru = [...lru.filter(s => s !== q), q]; B[j].pt = q; n++ } /* 손이 올라가 있는 직후에는 위를 시키지 않는다 */ } if (B[z]) B[z].on = true }
     else if (k === 'soft') for (let j = a; j < z; j++) { B[j].soft = true; B[j].acc = false }
@@ -141,12 +149,12 @@ function plan(B, lvl) { // 음악의 세기를 보고 네댓 마디마다 동작
 /* ───────── 연주 ───────── */
 const WIN = [[.085, .14, .215], [.07, .12, .175], [.055, .095, .145]];
 async function play() {
-  audio(); stopSong(); const S = SONGS[songI]; if (P.some(p => p.conn) && !calibrated) return calib(play);
+  audio(); stopSong(); const S = SONGS[songI]; if (P.some(p => p.kind === 'phone') && !calibrated) return calib(play);
   show('play'); hudNames(); flash('준비', 0); let b; const tk = play.tk = {}; try { b = await load(songI) } catch { flash('음악을 불러오지 못했어요', 2500); return setTimeout(quit, 2500) } if (play.tk !== tk || mode !== 'play') return;
-  let last = -99, lastAcc = -99; const beats = S.beats.map(([t, i, n, st]) => ({ t, i, n, st, on: lvl > 0 || i === 1 || (n === 4 && i === 3) })).filter((x, k, A) => { if (x.on && x.t - last < .36) x.on = false; if (x.on) last = x.t; return true });
+  const ivs = S.beats.slice(1).map((x, k) => x[0] - S.beats[k][0]).sort((a, b) => a - b), med_ = ivs[ivs.length >> 1], slow = med_ > .8, fast3 = ivs[ivs.length >> 2] < .385; let last = -99, lastAcc = -99; const beats = S.beats.map(([t, i, n, st]) => ({ t, i, n, st, on: lvl === 2 || (lvl === 1 ? !(n === 3 && i === 2 && fast3) : i === 1 || (n >= 4 && i === (n === 4 ? 3 : 4)) || slow) })).filter((x, k, A) => { if (x.on && x.t - last < .36) x.on = false; if (x.on) last = x.t; return true });
   for (const x of beats) if (x.on && x.i === 1 && x.st >= .9 && x.t - lastAcc > 3.2) { x.acc = true; lastAcc = x.t }
-  const sp = plan(beats, lvl).filter(q => !S.holds.some(h => q.t0 < h[1] + .6 && q.t1 > h[0] - 1.5) || (beats.slice(q.a, q.z).forEach(b => { b.on = true; b.pt = b.soft = 0 }), false));
-  const gap = beats[1].t - beats[0].t > 1.3 ? .6 : beats[1].t - beats[0].t, n0 = beats[0].n === 2 ? 4 : beats[0].n, t0 = ac.currentTime + .5 + n0 * gap;
+  const sp = plan(beats, lvl, songI, CALM.includes(S.id)).filter(q => !S.holds.some(h => q.t0 < h[1] + .6 && q.t1 > h[0] - 1.5) || (beats.slice(q.a, q.z).forEach(b => { b.on = true; b.pt = b.soft = 0 }), false));
+  const gap = beats[1].t - beats[0].t > 1.3 ? .6 : beats[1].t - beats[0].t, n0 = beats[0].n === 2 ? (gap > .75 ? 2 : 4) : beats[0].n === 1 ? 2 : beats[0].n, t0 = ac.currentTime + .5 + n0 * gap;
   for (let k = 0; k < n0; k++) tick(t0 + beats[0].t - (n0 - k) * gap, k === 0);
   off = null; G = { S, sp, beats, t0, gap, n0, win: -1, W: WIN[lvl], src: [], count: n0, end: false, max: beats.filter(x => x.on).length };
   P.forEach(p => {
@@ -166,8 +174,11 @@ function hit(p, perf, dx, dy, pw) {
   p.swing = now(); p.allh = (p.allh || 0) + 1;
   if (mode === 'calib' && C) { const t = at(perf) - C.t0, k = Math.round((t - .1) / C.gap), e = t - k * C.gap; if (k >= 4 && k < C.N) C.errs[p.i].push(e); stage.pulse(p.i, .6); tell(p, { t: 'fx', k: 'g' }); return }
   if (mode !== 'play' || !G || !p.res) return; const t = at(perf) - G.t0 - (p.kind === 'phone' ? p.calib + p.adj : 0), B = G.beats, [a, b, c] = G.W;
-  const Q_ = G.sp.find(q => (q.k === 'swell' || q.k === 'shake') && t > q.t0 - .12 && t < q.t1 - .2);
-  if (Q_) { if (Q_.k === 'shake') { p.cnt2++; stage.pulse(p.i, .5) } else if (p.kind === 'key' && dy > .5 && !p.ptr) p.hi = Math.max(p.hi, p.lo) + .28; return }
+  const Q_ = G.sp.find(q => SPK.includes(q.k) && t > q.t0 - (q.k === 'cut' ? .3 : .12) && t < q.t1 - .2);
+  if (Q_) { if (Q_.k === 'shake') { p.cnt2++; stage.pulse(p.i, .5) }
+    else if (Q_.k === 'cut') { if (!p.cutT) { if (t < Q_.t0 + .4) { p.cutT = t; p.path = 0; stage.pulse(p.i, 1.6); word(p, '뚝!', '#ffd45c', 1.5) } } else if (t > p.cutT + .4) p.cnt2++ }
+    else if (p.kind === 'key' && !p.ptr) { const w = { swell: dy > .5, fall: dy < -.5, sweep: dx > .5, circle: (p.ld == null || p.ld !== dx * 2 + dy) }[Q_.k]; p.ld = dx * 2 + dy; if (w) p.cnt2++ }
+    return }
   const H = G.S.holds.findIndex(h => t > h[0] + .45 && t < h[1] - .2); if (H >= 0) { if (p.hold[H] !== false) { p.hold[H] = false; word(p, '멈춰 있어야 해요', '#ffd0c8'); p.h = Math.max(0, p.h - .08) } return }
   // 위로 올리는 박은 꼭대기에서 손이 느려져 가장 빠른 순간이 박보다 앞선다. 그만큼 이른 쪽을 너그럽게 본다
   const off_ = i => { const e = t - B[i].t; if (p.kind !== 'phone' || e >= 0) return e; const gap = B[i].t - (B[i - 1]?.t ?? B[i].t - .5), g = PAT[B[i].n][B[i].i - 1]; return Math.min(0, e + (B[i].pt ? (B[i].pt === 'B' ? .24 : .12) : Math.min(.26, gap * (g[3] > 0 ? .36 : g[3] < 0 ? 0 : .08)))) };
@@ -193,15 +204,22 @@ function step() { // 매 프레임: 놓친 박, 컴퓨터, 소리 크기, 끝
     const lag = p.kind === 'phone' ? p.calib + p.adj + .1 : .05; while (p.cur == null || p.cur < B.length && t > B[p.cur].t + G.W[2] + lag) { if (p.cur == null) { p.cur = 0; continue } const k = p.cur++; if (B[k].on && !p.res[k]) miss(p, k) }
     if (p.kind === 'ai') { const k = p.aik ||= 0, a = B[k]; if (a) { const pl = p.plan[k], e = pl.e + (t < p.fog ? (pl.e > 0 ? .06 : -.06) : 0); if (t >= a.t + e) { p.aik++; if (a.on && !pl.m) { const g = PAT[a.n][a.i - 1]; hit(p, now() - (t - a.t - e) * 1000, g[2], g[3], 300) } } } }
     for (const q of G.sp) {
-      if (q.k !== 'swell' && q.k !== 'shake' || q.res[p.i] != null || t < q.t0 - .25) continue;
-      if (q.on !== (q.on |= 1 << p.i)) { p.lo = 9; p.hi = -9; p.cnt2 = 0; p.path = 0 }
-      const dur = q.t1 - q.t0, r = clamp((t - q.t0) / dur, 0, 1), y = p.tip.y; if (p.kind === 'ai') p.prog = r * (.72 + .25 * Math.sin(q.a)); else if (q.k === 'shake') p.prog = clamp(Math.max(p.cnt2, p.kind === 'phone' || p.ptr ? p.path / .4 : 0) / (dur * (p.kind === 'phone' ? 3 : 2.6)), 0, 1); else { if (r < .5) p.lo = Math.min(p.lo, y); if (p.kind === 'key' && !p.ptr && p.lo > 5) p.lo = p.hi = 0; if (p.kind !== 'key' || p.ptr) p.hi = Math.max(p.hi, y); p.prog = clamp((p.hi - p.lo) / (p.kind === 'phone' ? .55 : .5), 0, 1) }
-      if (t > q.t1 - .1 + (p.kind === 'phone' ? p.calib : 0)) { const v = q.res[p.i] = p.prog || 0, s = Math.round(v * 400); p.score += s; p.h = clamp(p.h + (v > .45 ? .1 * v : -.06), 0, 1); if (v > .8) { p.spn++; sparkle(p.i); stage.pulse(p.i, 1.5) } tell(p, { t: 'fx', k: v > .8 ? 'p' : v > .45 ? 'g' : 'x' }); word(p, v > .8 ? (q.k === 'swell' ? '벅차올라요!' : '천둥 같아요!') : v > .45 ? '좋아요' : q.k === 'swell' ? '더 높이 들어요' : '더 세게 흔들어요', v > .8 ? '#ffd45c' : v > .45 ? '#c9f2b0' : '#ffd0c8', 1.2); p.prog = 0 }
+      if (!SPK.includes(q.k) || q.res[p.i] != null || t < q.t0 - .3) continue;
+      if (q.on !== (q.on |= 1 << p.i)) Object.assign(p, { lo: 9, hi: -9, lx: 9, hx: -9, cnt2: 0, path: 0, ang: 0, la: null, cutT: 0, ld: null, prog: 0 })
+      const dur = q.t1 - q.t0, r = clamp((t - q.t0) / dur, 0, 1), { x, y } = p.tip, ph_ = p.kind === 'phone', keyb = p.kind === 'key' && !p.ptr, need = ph_ ? .55 : .5;
+      if (p.kind === 'ai') p.prog = r * (.72 + .25 * Math.sin(q.a)); else if (q.k === 'shake') p.prog = clamp(Math.max(p.cnt2, ph_ || p.ptr ? p.path / .4 : 0) / (dur * (ph_ ? 3 : 2.6)), 0, 1);
+      else if (q.k === 'cut') p.prog = p.cutT ? .45 + .55 * r * clamp(1 - p.cnt2 * .4 - Math.max(0, (t > p.cutT + .45 ? p.path - (p.cp ??= p.path) : (p.cp = null, 0)) - .25) * 1.2, 0, 1) : 0;
+      else if (keyb) p.prog = clamp(p.cnt2 / (q.k === 'circle' ? Math.max(4, dur * 2) : 3), 0, 1);
+      else if (q.k === 'circle') { const m = p.mid || { x: 0, y: 0 }; if (p.cx == null || p.la == null) { p.cx = x; p.cy = y } p.cx += (x - p.cx) * .05; p.cy += (y - p.cy) * .05; const d = Math.hypot(x - p.cx, y - p.cy), a = Math.atan2(y - p.cy, x - p.cx); if (p.la != null && d > .05) { let e = a - p.la; e -= Math.round(e / 6.2832) * 6.2832; p.ang += e } p.la = a; p.prog = clamp(Math.abs(p.ang) / (6.2832 * Math.max(1, dur / 1.5)), 0, 1) }
+      else if (q.k === 'sweep') { if (r < .6) p.lx = Math.min(p.lx, x); if (r > .1) p.hx = Math.max(p.hx, x); p.prog = clamp((p.hx - p.lx) / (ph_ ? .8 : .6), 0, 1) }
+      else if (q.k === 'fall') { if (r < .5) p.hi = Math.max(p.hi, y); p.lo = Math.min(p.lo, r > .05 ? y : 9); p.prog = clamp((p.hi - p.lo) / need, 0, 1) }
+      else { if (r < .5) p.lo = Math.min(p.lo, y); p.hi = Math.max(p.hi, y); p.prog = clamp((p.hi - p.lo) / need, 0, 1) }
+      if (t > q.t1 - .1 + (ph_ ? p.calib : 0)) { const v = q.res[p.i] = p.prog || 0, s = Math.round(v * 400); p.score += s; p.h = clamp(p.h + (v > .45 ? .1 * v : -.06), 0, 1); if (v > .8) { p.spn++; sparkle(p.i); stage.pulse(p.i, 1.5) } tell(p, { t: 'fx', k: v > .8 ? 'p' : v > .45 ? 'g' : 'x' }); word(p, v > .8 ? { swell: '벅차올라요!', fall: '고요해졌어요!', circle: '우아해요!', sweep: '물결 같아요!', shake: '천둥 같아요!', cut: '칼같아요!' }[q.k] : v > .45 ? '좋아요' : { swell: '더 높이 들어요', fall: '더 낮게 내려요', circle: '더 크게 돌려요', sweep: '더 넓게 쓸어요', shake: '더 세게 흔들어요', cut: '끊고 나서 멈춰요' }[q.k], v > .8 ? '#ffd45c' : v > .45 ? '#c9f2b0' : '#ffd0c8', 1.2); p.prog = 0 }
     }
     G.S.holds.forEach((h, i) => { if (p.hold[i] === null && t > h[1]) { p.hold[i] = true; p.score += 150; p.h = Math.min(1, p.h + .06); word(p, '멋진 멈춤!', '#ffd45c', 1.2) } });
-    const T = ac.currentTime, h = p.h; p.g[0].gain.setTargetAtTime(.3 + .5 * h, T, .12); p.g[1].gain.setTargetAtTime(.85 * h ** 1.6, T, .15); p.lp.frequency.setTargetAtTime(700 + 15500 * h ** 1.5, T, .12);
+    const T = ac.currentTime, h = p.h, cq = G.sp.find(q => t > q.t0 && t < q.t1), dyn = cq?.k === 'swell' ? .72 + .5 * (p.prog || 0) : cq?.k === 'fall' ? 1.05 - .5 * (p.prog || 0) : cq?.k === 'soft' ? .8 : 1; p.g[0].gain.setTargetAtTime((.3 + .5 * h) * dyn, T, .12); p.g[1].gain.setTargetAtTime(.85 * h ** 1.6 * dyn, T, .15); p.lp.frequency.setTargetAtTime(700 + 15500 * h ** 1.5, T, .12);
   }
-  const cu = cue(t); if (cu?.key !== G.ck) { G.ck = cu?.key; const tx = !cu ? '' : cu.k === 'point' ? SEC[cu.sec].a + '! ' + SEC[cu.sec].n : { swell: '천천히 들어 올려요', shake: '마구 흔들어요!', soft: '작게, 여리게' }[cu.k]; P.forEach(p => tell(p, { t: 'cue', x: tx })) }
+  const cu = cue(t); if (cu?.key !== G.ck) { G.ck = cu?.key; const tx = !cu ? '' : cu.k === 'point' ? SEC[cu.sec].a + '! ' + SEC[cu.sec].n : SAY[cu.k]; P.forEach(p => tell(p, { t: 'cue', x: tx })) }
   if (t > G.S.end + 1.4 && !G.over) { G.over = true; finish() }
 }
 function cue(t) { // 지금(또는 곧) 해야 할 특별 동작
@@ -222,7 +240,8 @@ function hudNames() { P.forEach(p => { const e = $('h' + p.i); e.querySelector('
 /* ───────── 지휘 도형 그리기 ───────── */
 const ov = $('ov'), g2 = ov.getContext('2d');
 function views() { const w = innerWidth, h = innerHeight; return w / h < 1 ? [{ x: 0, y: h / 2, w, h: h / 2 }, { x: 0, y: 0, w, h: h / 2 }] : [{ x: 0, y: 0, w: w / 2, h }, { x: w / 2, y: 0, w: w / 2, h }] }
-function curve(a, b, u) { // 박 사이를 잇는 둥근 길. 찍고 나면 살짝 튀어 오른다
+function curve(a, b, u) {
+  if (a === b) return [Math.sin(6.2832 * u) * .62, .5 - .5 * Math.cos(6.2832 * u)]; // 박 사이를 잇는 둥근 길. 찍고 나면 살짝 튀어 오른다
   const mx = (a[0] + b[0]) / 2, my = Math.max(a[1], b[1]) + (b[3] === -1 ? .0 : b[3] === 1 ? -.1 : .34), c = b[3] === -1 ? [a[0] * .2 + .02, .62] : b[3] === 1 ? [a[0] * .95 + .1, .55] : [mx, my]; const v = 1 - u; return [v * v * a[0] + 2 * v * u * c[0] + u * u * b[0], v * v * a[1] + 2 * v * u * c[1] + u * u * b[1]];
 }
 function draw() {
@@ -252,6 +271,8 @@ function draw() {
       g2.save(); g2.translate(x, y); g2.rotate(ARROW[c[2] + ',' + c[3]] * Math.PI / 180); g2.fillStyle = me && live ? '#fff' : '#3b2417'; const q = r * .62; g2.beginPath(); g2.moveTo(0, q); g2.lineTo(q * .85, 0); g2.lineTo(q * .32, 0); g2.lineTo(q * .32, -q); g2.lineTo(-q * .32, -q); g2.lineTo(-q * .32, 0); g2.lineTo(-q * .85, 0); g2.closePath(); g2.fill(); g2.restore();
       if (me && live && nx.t - t < .9) { const z = clamp((nx.t - t) / .9, 0, 1); g2.strokeStyle = nx.acc ? '#ffd45c' : '#fff'; g2.lineWidth = S * (nx.acc ? .05 : .03); g2.beginPath(); g2.arc(x, y, r * (1 + z * 2.1), 0, 7); g2.stroke(); if (nx.acc) { g2.fillStyle = '#ffd45c'; g2.font = `${S * .2}px Jua,sans-serif`; g2.textAlign = 'center'; g2.fillText('크게!', x, y + r * 2.1) } } g2.globalAlpha = 1;
     });
+    if (n > 4) Q.forEach((c, i) => { g2.fillStyle = '#fff6e3'; g2.textAlign = 'center'; g2.font = `${S * .16}px Jua,sans-serif`; g2.fillText(i + 1, X(c), Y(c) - S * .2) });
+    if (p.ln !== n) { p.ln = n; p.lnT = now() } { const k = clamp(1 - (now() - p.lnT) / 900, 0, 1), z = S * (.3 + .22 * k); g2.textAlign = 'center'; g2.font = `${z}px Jua,sans-serif`; g2.lineWidth = z * .16; g2.strokeStyle = 'rgba(59,36,23,.85)'; const x = cx - S * (wide ? 1.3 : 1.45), y = by - S * .95; g2.strokeText(n + '박', x, y); g2.fillStyle = k > 0 ? '#ffd45c' : '#fff6e3'; g2.fillText(n + '박', x, y) }
     const o = curve(from, to, uu), ox = X(o), oy = Y(o), gl = g2.createRadialGradient(ox, oy, 0, ox, oy, S * .2); gl.addColorStop(0, '#fff'); gl.addColorStop(.35, 'rgba(255,236,170,.95)'); gl.addColorStop(1, 'rgba(255,220,120,0)'); g2.fillStyle = gl; g2.beginPath(); g2.arc(ox, oy, S * .2, 0, 7); g2.fill();
     if (cu?.k === 'soft') { g2.fillStyle = '#d6ecff'; g2.textAlign = 'center'; g2.font = `${S * .27}px Jua,sans-serif`; g2.fillText('작게, 여리게', cx, by + S * .3) }
     // 늘임표
@@ -275,9 +296,17 @@ function special(p, v, cu, t, S, cx, by, wide) {
     // 내가 지금 가리키는 곳
     const ix = cx + clamp((p.tip.x - m.x) * 1.15, -.47, .47) * v.w, iy = v.y + v.h * clamp(.56 - (p.tip.y - m.y) * .7, .12, .92); g2.globalAlpha = cu.w; g2.strokeStyle = '#fff'; g2.lineWidth = S * .03; g2.beginPath(); g2.arc(ix, iy, S * .11, 0, 7); g2.stroke(); g2.fillStyle = col; g2.beginPath(); g2.arc(ix, iy, S * .055, 0, 7); g2.fill();
     say(s.n, by - S * .42, S * .46, '#ffd45c'); say(s.a + '을 가리켜요', by, S * .28);
-  } else if (cu.k === 'swell') {
-    const h = S * 1.75, w = S * .34, b0 = by + S * .1, y0 = b0 - h, pr = p.prog || 0; for (const sd of [-1, 1]) { const x = cx + sd * S * 1.15 - w / 2; g2.fillStyle = 'rgba(38,16,10,.6)'; g2.beginPath(); g2.roundRect(x, y0, w, h, w / 2); g2.fill(); const gr = g2.createLinearGradient(0, b0, 0, y0); gr.addColorStop(0, col); gr.addColorStop(1, '#ffd45c'); g2.fillStyle = gr; const f = Math.max(w, h * pr); g2.beginPath(); g2.roundRect(x, b0 - f, w, f, w / 2); g2.fill(); g2.strokeStyle = '#fff6e3'; g2.lineWidth = S * .03; g2.beginPath(); g2.roundRect(x, y0, w, h, w / 2); g2.stroke(); const gy = b0 - w / 2 - (h - w) * cu.r; g2.fillStyle = '#fff'; g2.beginPath(); g2.arc(x + w / 2, gy, w * .62, 0, 7); g2.fill(); g2.fillStyle = '#3b2417'; g2.beginPath(); g2.moveTo(x + w / 2, gy - w * .36); g2.lineTo(x + w * .86, gy + w * .2); g2.lineTo(x + w * .14, gy + w * .2); g2.fill() }
-    say('천천히', by - S * .5, S * .36); say('들어 올려요', by - S * .1, S * .36, '#ffd45c');
+  } else if (cu.k === 'swell' || cu.k === 'fall') {
+    const dn = cu.k === 'fall';
+    const h = S * 1.75, w = S * .34, b0 = by + S * .1, y0 = b0 - h, pr = dn ? 1 - (p.prog || 0) : p.prog || 0; for (const sd of [-1, 1]) { const x = cx + sd * S * 1.15 - w / 2; g2.fillStyle = 'rgba(38,16,10,.6)'; g2.beginPath(); g2.roundRect(x, y0, w, h, w / 2); g2.fill(); const gr = g2.createLinearGradient(0, b0, 0, y0); gr.addColorStop(0, col); gr.addColorStop(1, '#ffd45c'); g2.fillStyle = gr; const f = Math.max(w, h * pr); g2.beginPath(); g2.roundRect(x, b0 - f, w, f, w / 2); g2.fill(); g2.strokeStyle = '#fff6e3'; g2.lineWidth = S * .03; g2.beginPath(); g2.roundRect(x, y0, w, h, w / 2); g2.stroke(); const gy = b0 - w / 2 - (h - w) * (dn ? 1 - cu.r : cu.r), fl = dn ? -1 : 1; g2.fillStyle = '#fff'; g2.beginPath(); g2.arc(x + w / 2, gy, w * .62, 0, 7); g2.fill(); g2.fillStyle = '#3b2417'; g2.beginPath(); g2.moveTo(x + w / 2, gy - w * .36 * fl); g2.lineTo(x + w * .86, gy + w * .2 * fl); g2.lineTo(x + w * .14, gy + w * .2 * fl); g2.fill() }
+    say('천천히', by - S * .5, S * .36); say(dn ? '내려요' : '들어 올려요', by - S * .1, S * .36, '#ffd45c');
+  } else if (cu.k === 'circle') {
+    const R = S * .82, y = by - S * .5, pr = p.prog || 0, a = -Math.PI / 2 + cu.r * 6.2832 * Math.max(1, (cu.q.t1 - cu.q.t0) / 1.5); g2.lineWidth = S * .13; g2.strokeStyle = 'rgba(38,16,10,.55)'; g2.beginPath(); g2.arc(cx, y, R, 0, 7); g2.stroke(); g2.strokeStyle = pr > .8 ? '#ffd45c' : col; g2.beginPath(); g2.arc(cx, y, R, -Math.PI / 2, -Math.PI / 2 + 6.283 * pr); g2.stroke();
+    for (let i = 5; i >= 0; i--) { const q = a - i * .16; g2.globalAlpha = cu.w * (1 - i / 7); g2.fillStyle = i ? '#ffe9b0' : '#fff'; g2.beginPath(); g2.arc(cx + Math.cos(q) * R, y + Math.sin(q) * R, S * (.14 - i * .014), 0, 7); g2.fill() } g2.globalAlpha = cu.w; say('크게', y - S * .08, S * .36); say('원을 그려요', y + S * .3, S * .36, '#ffd45c');
+  } else if (cu.k === 'sweep') {
+    const L = Math.min(v.w * .42, S * 1.6), y = v.y + v.h * .5, gx = cx - L + 2 * L * cu.r, ix = cx - L + 2 * L * (p.prog || 0); g2.lineCap = 'round'; g2.lineWidth = S * .2; g2.strokeStyle = 'rgba(38,16,10,.5)'; const wave = (x1, c, w) => { g2.strokeStyle = c; g2.lineWidth = w; g2.beginPath(); for (let x = cx - L; x <= x1; x += 6) { const yy = y + Math.sin((x - cx) / L * 5 + T / 260) * S * .1; x === cx - L ? g2.moveTo(x, yy) : g2.lineTo(x, yy) } g2.stroke() }; wave(cx + L, 'rgba(38,16,10,.5)', S * .2); wave(Math.max(cx - L + 6, ix), (p.prog || 0) > .8 ? '#ffd45c' : col, S * .15); g2.fillStyle = '#fff'; g2.beginPath(); g2.arc(gx, y + Math.sin((gx - cx) / L * 5 + T / 260) * S * .1, S * .19, 0, 7); g2.fill(); g2.fillStyle = '#3b2417'; g2.beginPath(); g2.moveTo(gx + S * .11, y); g2.lineTo(gx - S * .05, y - S * .09); g2.lineTo(gx - S * .05, y + S * .09); g2.fill(); say('왼쪽에서 오른쪽으로', by - S * .45, S * .32); say('쭉 쓸어요', by - S * .05, S * .42, '#ffd45c');
+  } else if (cu.k === 'cut') {
+    const y = by - S * .5, before = t < cu.q.t0 + .15 && !p.cutT, z = clamp((cu.q.t0 - t) / .8, 0, 1); if (before) { g2.fillStyle = col; g2.beginPath(); g2.arc(cx, y, S * .5, 0, 7); g2.fill(); g2.strokeStyle = '#ffd45c'; g2.lineWidth = S * .06; g2.beginPath(); g2.arc(cx, y, S * (.5 + z * .8), 0, 7); g2.stroke(); say('뚝!', y + S * .15, S * .5) } else { g2.strokeStyle = 'rgba(38,16,10,.55)'; g2.lineWidth = S * .12; g2.beginPath(); g2.arc(cx, y, S * .75, 0, 7); g2.stroke(); g2.strokeStyle = '#ffd45c'; g2.beginPath(); g2.arc(cx, y, S * .75, -Math.PI / 2, -Math.PI / 2 + 6.283 * cu.r); g2.stroke(); say('그대로', y, S * .36); say('멈춰요', y + S * .36, S * .36, '#ffd45c') }
   } else {
     const pr = p.prog || 0, r = S * .8, y = by - S * .45, j = pr * S * .04, x = cx + (Math.random() - .5) * j; g2.lineWidth = S * .17; g2.strokeStyle = 'rgba(38,16,10,.6)'; g2.beginPath(); g2.arc(x, y, r, 0, 7); g2.stroke(); g2.strokeStyle = pr > .8 ? '#ffd45c' : col; g2.beginPath(); g2.arc(x, y, r, -Math.PI / 2, -Math.PI / 2 + 6.283 * pr); g2.stroke(); for (let i = 0; i < 12; i++) { const a = i / 12 * 6.283 + T / 300, d = r * (1.2 + .12 * Math.sin(T / 60 + i)); g2.strokeStyle = '#fff6e3'; g2.lineWidth = S * .035; g2.beginPath(); g2.moveTo(x + Math.cos(a) * d, y + Math.sin(a) * d); g2.lineTo(x + Math.cos(a) * d * 1.1, y + Math.sin(a) * d * 1.1); g2.stroke() } say('마구', y - S * .05, S * .4); say('흔들어요!', y + S * .32, S * .4, '#ffd45c');
   } g2.globalAlpha = 1;
@@ -307,14 +336,14 @@ function synthTip(p) { // 센서가 없는 지휘자(컴퓨터·키보드)는 �
 function loop() {
   requestAnimationFrame(loop); if (document.hidden && mode === 'play') pause(); if (mode === 'play' && G && !G.over) step(); else if (G?.over) G.now = songNow() - G.t0; if (mode === 'calib' && C && songNow() > C.t0 + C.N * C.gap + .35) calibEnd(); P.forEach(synthTip);
   let bp = 0, st = .4; const B = G?.beats; if (B && G.now != null) { const k = B.findIndex(b => b.t > G.now); if (k > 0) { const a = B[k - 1]; bp = (G.now - a.t) / (B[k].t - a.t); st = a.st; G.bi = k } else bp = clamp(G.now, 0, 1) % 1 } else bp = now() / 900 % 1;
-  stage.frame(views(), P.map(p => ({ tip: p.tip, h: mode === 'play' || mode === 'pause' ? p.h ?? .6 : .7, bp, bi: G?.bi || 0, st, play: mode === 'play' && !!G && G.now > 0 && !G.over, cue: mode === 'play' && G?.now != null ? cue(G.now) : null, prog: p.prog || 0, style: G?.beats ? Math.floor((G.bi || 0) / 8) % 5 : 0, acc: !!G?.beats?.[G.bi]?.acc })), mode, G?.S?.id); draw(); hud();
+  stage.frame(views(), P.map(p => ({ tip: p.tip, h: mode === 'play' || mode === 'pause' ? p.h ?? .6 : .7, bp, bi: G?.bi || 0, st, play: mode === 'play' && !!G && G.now > 0 && !G.over, cue: mode === 'play' && G?.now != null ? cue(G.now) : null, prog: p.prog || 0, style: G?.beats ? Math.floor((G.bi || 0) / 8 + songI) % 5 : 0, n: G?.beats?.[G.bi]?.n || 4, acc: !!G?.beats?.[G.bi]?.acc })), mode, G?.S?.id); draw(); hud();
 }
 export async function start() {
   const bar = f => $('bootbar').style.width = 4 + f * 96 + '%';
   try { stage = await createStage($('gl'), bar) } catch (e) { console.error(e); $('bootmsg').textContent = '공연장을 그리지 못했어요. 파일이 모두 올라갔는지, 크롬에서 3D(하드웨어 가속)가 켜져 있는지 확인해 주세요.'; return }
   $('boot').hidden = true; $('tv').hidden = false; P.forEach(p => stage.cast(p.i, p.ch)); network(); lobby(); show('title');
   $('goduel').onclick = () => begin('duel'); $('gosolo').onclick = () => begin('solo'); $('gokey').onclick = () => begin('key'); $('full').onclick = () => document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen?.().catch(() => { });
-  [...$('lvl').children].forEach((b, i) => b.onclick = () => { lvl = i; sl('lvl', i); songs(); tellAll() });[...$('atk').children].forEach(b => b.onclick = () => { atkOn = b.dataset.a === '1'; sl('atk', b.dataset.a); songs() });
-  $('play').onclick = play; $('calib').onclick = () => calib(); $('home').onclick = () => { P.forEach(p => { if (p.kind !== 'phone') p.kind = 'none' }); show('title'); lobby() }; $('pausebtn').onclick = () => pause(); $('resume').onclick = resume; $('restart').onclick = () => { stopSong(); G = null; ac.resume(); play() }; $('quit').onclick = quit; $('again').onclick = play; $('other').onclick = quit;
+  [...$('lvl').children].forEach((b, i) => b.onclick = () => { lvl = i; sl('lvl', i); songs(); tellAll() });[...$('atk').children].forEach(b => b.onclick = () => { atkOn = b.dataset.a === '1'; sl('atk', b.dataset.a); songs(); tellAll() });
+  $('play').onclick = play; $('calib').onclick = () => calib(); $('home').onclick = $('home2').onclick = $('home3').onclick = home; $('pausebtn').onclick = () => pause(); $('resume').onclick = resume; $('restart').onclick = () => { stopSong(); G = null; ac.resume(); play() }; $('quit').onclick = quit; $('again').onclick = play; $('other').onclick = quit;
   loop(); if (location.hostname === '127.0.0.1') window.__t = { P, hit, stage, get C() { return C }, get G() { return G }, get mode() { return mode }, songNow: () => songNow() };
 }

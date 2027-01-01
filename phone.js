@@ -9,13 +9,13 @@ export class Swing {
     this.v += (speed - this.v) * .6; const v = this.v;
     if (!this.armed) {
       this.valley = Math.min(this.valley, v);
-      if (v > this.valley * 1.3 + 28 && t - this.last > this.gap * .6) { this.armed = true; this.peak = 0 }
+      if (v > this.valley * 1.25 + Math.max(11, this.thr * .25) && t - this.last > this.gap * .6) { this.armed = true; this.peak = 0 }
       return;
     }
     if (v > this.peak) { this.peak = v; this.peakT = t }
     else if (this.peak > this.thr && v < this.peak * .84 && this.peakT - this.last > this.gap) {
-      this.last = this.peakT; this.armed = false; this.valley = v; this.avg += (this.peak - this.avg) * (this.avg ? .15 : 1); this.thr = clamp(this.avg * .3, this.base * .62, this.base * 1.5); /* 사람마다 다른 휘두르는 세기에 맞춘다 */ this.on(this.peakT, this.peak);
-    } else if (v < this.thr * .5) this.peak = v;
+      this.last = this.peakT; this.armed = false; this.valley = v; this.avg += (this.peak - this.avg) * (this.avg ? .15 : 1); this.thr = clamp(this.avg * .2, this.base * .36, this.base * 1.3); /* 사람마다 다른 휘두르는 세기에 맞춘다 */ this.on(this.peakT, this.peak);
+    } else if (v < this.thr * .6) this.peak = v;
   }
 }
 
@@ -77,7 +77,7 @@ function connect() {
   const my = peer; let ok = false; const fail = m => { if (my !== peer || ok) return; retry(m) };
   peer.on('open', () => {
     conn = peer.connect('sup-maestro-' + code, { serialization: 'json', reliable: true });
-    conn.on('open', () => { ok = true; tries = 0; send({ t: 'hi', id, name: $('jname').value.trim().slice(0, 8), ch: ch }) });
+    conn.on('open', () => { ok = true; tries = 0; send({ t: 'hi', id, name: myName.slice(0, 8), ch: ch }) });
     conn.on('data', recv); conn.on('close', () => { if (my === peer) { ok = false; fail('연결이 끊겼어요. 다시 잇는 중이에요.') } });
   });
   peer.on('error', e => fail(e.type === 'peer-unavailable' ? '그 방 번호를 찾지 못했어요. TV의 번호를 다시 확인해 주세요.' : '연결이 잘 안 돼요. TV와 같은 와이파이인지 확인해 주세요.'));
@@ -98,23 +98,27 @@ function recv(m) {
 const btn = (label, act, cls) => { const b = document.createElement('button'); b.textContent = label; if (cls) b.className = cls; b.onclick = () => { if (act === 'center') { tip.center(); b.textContent = '정면을 맞췄어요'; setTimeout(() => draw(), 900) } else send({ t: 'do', a: act }) }; return b };
 function two(...b) { const d = document.createElement('div'); d.className = 'two'; d.append(...b); return d }
 function draw() {
+  $('p-main').dataset.s = st.s;
   const B = $('pB'); B.replaceChildren(); $('pT').style.fontSize = ''; const T = (a, b) => { $('pT').textContent = a; $('pS').textContent = b };
   if (st.s === 'title') { T(slot ? '오른쪽 지휘자' : '왼쪽 지휘자', '휴대폰을 꼭 쥐고 위쪽 끝을 TV로 향하세요. 옆 사람, 가구와 팔 하나만큼 떨어져 주세요.'); B.append(btn('정면 맞추기', 'center'), btn(st.n > 1 ? '대결 시작' : '혼자 연습하기', 'next', 'main')) }
-  else if (st.s === 'select') { T(st.song, st.lv); B.append(two(btn('이전 곡', 'prev'), btn('다음 곡', 'nextsong')), two(btn('난이도 바꾸기', 'lvl'), btn('박자 맞추기', 'calib')), btn('연주 시작', 'play', 'main')) }
+  else if (st.s === 'select') { T(st.song, `${st.m}${/\d$/.test(st.m) ? '박' : ''}, ${st.lv}`); B.append(btn('연주 시작', 'play', 'main'), two(btn('이전 곡', 'prev'), btn('다음 곡', 'nextsong')), two(btn('난이도', 'lvl'), btn('박자 맞추기', 'calib')), two(btn(st.atk ? '방해 끄기' : '방해 켜기', 'atk'), btn('처음으로', 'home'))) }
   else if (st.s === 'calib') T('딱, 딱, 소리에 맞춰', '아래, 왼쪽, 오른쪽, 위로 휘둘러 주세요.');
-  else if (st.s === 'play') T(st.song, '한 박에 한 번, 손목으로 부드럽게 휘둘러요.');
-  else if (st.s === 'pause') { T('잠깐 쉬는 중', ''); B.append(btn('이어서 하기', 'resume', 'main'), btn('곡 고르기', 'quit')) }
-  else if (st.s === 'result') { T(st.win === slot ? '이겼어요!' : st.win < 0 ? '비겼어요!' : '멋진 연주였어요!', st.msg || ''); B.append(btn('한 번 더', 'again', 'main'), btn('다른 곡 고르기', 'quit')) }
+  else if (st.s === 'play') { T(st.song, '한 박에 한 번, 손목으로 부드럽게 휘둘러요.'); const b = document.createElement('button'); b.textContent = '길게 눌러 멈춤'; let h; b.onpointerdown = () => { b.textContent = '계속 누르세요'; h = setTimeout(() => send({ t: 'do', a: 'pause' }), 900) }; b.onpointerup = b.onpointercancel = b.onpointerleave = () => { clearTimeout(h); b.textContent = '길게 눌러 멈춤' }; b.oncontextmenu = e => e.preventDefault(); b.style.opacity = .6; B.append(b) }
+  else if (st.s === 'pause') { T('잠깐 쉬는 중', ''); B.append(btn('이어서 하기', 'resume', 'main'), two(btn('곡 고르기', 'quit'), btn('처음으로', 'home'))) }
+  else if (st.s === 'result') { T(st.win === slot ? '이겼어요!' : st.win < 0 ? '비겼어요!' : '멋진 연주였어요!', st.msg || ''); B.append(btn('한 번 더', 'again', 'main'), two(btn('다른 곡', 'quit'), btn('처음으로', 'home'))) }
   if (performance.now() - sensor > 2500 && ['calib', 'play'].includes(st.s)) $('pS').textContent = '움직임 센서가 없어요. 화면을 손가락으로 휙휙 그어 지휘하세요.';
 }
-let ch = 'black';
+let ch = 'black', myName = '';
 export function start(c) {
-  $('boot').hidden = true; $('ph').hidden = false; code = c; $('jcode').value = c; $('jname').value = ss('mname') || '';
+  $('boot').hidden = true; $('ph').hidden = false; code = c; myName = ss('mname') || '';
+  const show = () => { $('jcode').textContent = code ? '방 번호  ' + code : '방 번호 넣기'; $('jname').textContent = myName ? '이름  ' + myName : '이름 정하기' }; show();
+  $('jcode').onclick = () => { const v = prompt('TV에 보이는 방 번호 다섯 글자', code); if (v != null) code = v.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 5); show() };
+  $('jname').onclick = () => { const v = prompt('지휘자 이름 (여덟 글자까지)', myName); if (v != null) myName = v.trim().slice(0, 8); show() };
   const C = [...$('jch').children]; const pick = k => { ch = k; C.forEach(b => b.classList.toggle('on', b.dataset.c === k)) }; C.forEach(b => b.onclick = () => pick(b.dataset.c)); pick(ss('mch') || C[Math.random() * 4 | 0].dataset.c);
   let on = false;
   $('jgo').onclick = async () => {
-    code = $('jcode').value.toUpperCase().replace(/[^A-Z0-9]/g, ''); if (code.length !== 5) { $('jmsg').textContent = '방 번호 다섯 글자를 넣어 주세요.'; return }
-    sv('mname', $('jname').value); sv('mch', ch); $('jgo').disabled = true;
+    if (code.length !== 5) { $('jmsg').textContent = '방 번호 다섯 글자를 넣어 주세요.'; return }
+    sv('mname', myName); sv('mch', ch); $('jgo').disabled = true;
     try { // 아이폰은 버튼을 누른 순간에만 센서 허락을 물을 수 있다
       const rq = []; if (window.DeviceMotionEvent?.requestPermission) rq.push(DeviceMotionEvent.requestPermission()); if (window.DeviceOrientationEvent?.requestPermission) rq.push(DeviceOrientationEvent.requestPermission());
       const r = await Promise.all(rq); if (r.some(x => x !== 'granted')) { $('jmsg').textContent = '움직임 접근을 허용해야 지휘봉이 돼요. 사파리 탭을 닫고 QR을 다시 찍어 허용을 눌러 주세요.'; $('jgo').disabled = false; return }
